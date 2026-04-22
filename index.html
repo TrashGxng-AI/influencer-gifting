@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trash Gxng | Influencer Gifting</title>
+  <style>
+    :root {
+      --yellow: #F5C500;
+      --black:  #111111;
+      --white:  #FFFFFF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: var(--yellow);
+      min-height: 100vh;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ── Header ── */
+    .header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      background: var(--black);
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px 0 20px;
+      z-index: 100;
+      border-bottom-left-radius: 28px;
+    }
+
+    .back-btn {
+      background: rgba(255,255,255,0.15);
+      border: 2px solid rgba(255,255,255,0.4);
+      color: var(--white);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 7px 16px;
+      border-radius: 20px;
+      line-height: 1;
+      transition: background 0.18s, border-color 0.18s;
+      font-family: Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      letter-spacing: 0.5px;
+    }
+    .back-btn:hover  { background: rgba(255,255,255,0.28); border-color: rgba(255,255,255,0.7); }
+    .back-btn:active { background: rgba(255,255,255,0.38); }
+    .back-btn.hidden { visibility: hidden; pointer-events: none; }
+
+    .logo-img {
+      height: 36px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+    .logo-fallback {
+      color: var(--white);
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      display: none;
+    }
+    .logo-fallback .x { color: var(--yellow); }
+
+    /* ── Side watermark ── */
+    .side-text {
+      position: fixed;
+      right: -38px;
+      top: 50%;
+      transform: translateY(-50%) rotate(90deg);
+      font-size: 11px;
+      letter-spacing: 4px;
+      color: rgba(0,0,0,0.15);
+      white-space: nowrap;
+      pointer-events: none;
+      text-transform: lowercase;
+    }
+
+    /* ── Progress bar ── */
+    .progress-bar {
+      position: fixed;
+      top: 58px; left: 0;
+      height: 3px;
+      background: var(--black);
+      width: 0%;
+      transition: width 0.5s cubic-bezier(0.77,0,0.175,1);
+      z-index: 99;
+    }
+
+    /* ── Slides ── */
+    .slides { position: relative; height: 100vh; height: var(--vh, 100vh); width: 100%; }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 100px 10vw 60px;
+      transform: translateY(100%);
+      transition: transform 0.48s cubic-bezier(0.77,0,0.175,1), opacity 0.48s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .slide.active { transform: translateY(0);    opacity: 1; pointer-events: all; }
+    .slide.past   { transform: translateY(-100%); opacity: 0; pointer-events: none; }
+
+    /* ── Shake ── */
+    @keyframes shake {
+      0%,100% { margin-left: 0; }
+      15%     { margin-left: -10px; }
+      30%     { margin-left:  10px; }
+      45%     { margin-left:  -7px; }
+      60%     { margin-left:   7px; }
+      75%     { margin-left:  -4px; }
+      90%     { margin-left:   4px; }
+    }
+    .slide.shake { animation: shake 0.42s ease; }
+
+    .step-num {
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(0,0,0,0.4);
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+
+    .question {
+      font-size: clamp(24px, 3.8vw, 48px);
+      font-weight: 900;
+      color: var(--black);
+      margin-bottom: 32px;
+      line-height: 1.15;
+      max-width: 680px;
+    }
+
+    .sub-label {
+      font-size: 14px;
+      color: rgba(0,0,0,0.5);
+      margin-bottom: 28px;
+      margin-top: -20px;
+      font-style: italic;
+    }
+
+    /* ── Text inputs ── */
+    .input-wrap { position: relative; max-width: 500px; }
+
+    .form-input {
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid rgba(0,0,0,0.28);
+      font-size: clamp(20px, 3vw, 28px);
+      font-weight: 700;
+      color: var(--black);
+      padding: 8px 0 10px;
+      width: 100%;
+      outline: none;
+      font-family: Arial, sans-serif;
+      transition: border-color 0.2s;
+      caret-color: var(--black);
+    }
+    .form-input:focus { border-bottom-color: var(--black); }
+    .form-input::placeholder {
+      color: rgba(0,0,0,0.28);
+      font-weight: 400;
+      font-size: clamp(16px, 2.2vw, 22px);
+    }
+
+    /* ── Address textarea ── */
+    .form-textarea {
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid rgba(0,0,0,0.28);
+      font-size: clamp(18px, 2.5vw, 24px);
+      font-weight: 700;
+      color: var(--black);
+      padding: 8px 0 10px;
+      width: 100%;
+      max-width: 560px;
+      outline: none;
+      font-family: Arial, sans-serif;
+      resize: none;
+      height: 80px;
+      transition: border-color 0.2s;
+      caret-color: var(--black);
+    }
+    .form-textarea:focus { border-bottom-color: var(--black); }
+    .form-textarea::placeholder { color: rgba(0,0,0,0.28); font-weight: 400; }
+
+    /* ── Clothes size grid ── */
+    .size-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px 32px;
+      max-width: 560px;
+      margin-bottom: 8px;
+    }
+
+    .size-item label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: rgba(0,0,0,0.55);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .size-select {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid rgba(0,0,0,0.28);
+      font-size: clamp(16px, 2vw, 20px);
+      font-weight: 700;
+      color: var(--black);
+      padding: 6px 0 8px;
+      width: 100%;
+      outline: none;
+      font-family: Arial, sans-serif;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      transition: border-color 0.2s;
+    }
+    .size-select:focus { border-bottom-color: var(--black); }
+    .size-select option { font-weight: 400; }
+
+    /* ── Content type options ── */
+    .content-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      max-width: 600px;
+    }
+
+    .content-opt {
+      background: transparent;
+      border: 2px solid rgba(0,0,0,0.3);
+      color: var(--black);
+      font-size: 16px;
+      font-weight: 700;
+      font-family: Arial, sans-serif;
+      padding: 10px 20px;
+      border-radius: 24px;
+      cursor: pointer;
+      transition: all 0.18s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .content-opt:hover   { border-color: var(--black); background: rgba(0,0,0,0.06); }
+    .content-opt.selected {
+      background: var(--black);
+      border-color: var(--black);
+      color: var(--yellow);
+    }
+
+    /* ── CTA button ── */
+    .cta-btn {
+      margin-top: 28px;
+      background: var(--black);
+      color: var(--white);
+      border: none;
+      padding: 14px 30px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: Arial, sans-serif;
+      letter-spacing: 1px;
+      transition: opacity 0.18s, transform 0.1s;
+      max-width: fit-content;
+    }
+    .cta-btn:hover  { opacity: 0.82; transform: translateY(-2px); }
+    .cta-btn:active { transform: translateY(0); }
+
+    .hint {
+      margin-top: 14px;
+      font-size: 12px;
+      color: rgba(0,0,0,0.38);
+    }
+    .hint strong { color: rgba(0,0,0,0.55); }
+
+    .swipe-hint {
+      margin-top: 8px;
+      font-size: 12px;
+      color: rgba(0,0,0,0.28);
+    }
+
+    .err {
+      color: #b03030;
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 10px;
+      min-height: 16px;
+    }
+
+    /* ── Success ── */
+    .success-wrap { display: flex; flex-direction: column; align-items: flex-start; }
+
+    .success-tick {
+      width: 64px; height: 64px;
+      background: var(--black);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 30px;
+      color: var(--yellow);
+      margin-bottom: 22px;
+    }
+
+    .success-title {
+      font-size: clamp(32px, 5vw, 56px);
+      font-weight: 900;
+      color: var(--black);
+      margin-bottom: 10px;
+      line-height: 1.1;
+    }
+
+    .success-sub {
+      font-size: clamp(15px, 2vw, 19px);
+      color: rgba(0,0,0,0.55);
+      margin-bottom: 36px;
+      max-width: 480px;
+      line-height: 1.5;
+    }
+    .success-sub strong { color: var(--black); }
+
+    .next-btn {
+      background: transparent;
+      border: 3px solid var(--black);
+      color: var(--black);
+      padding: 13px 28px;
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 5px;
+      cursor: pointer;
+      font-family: Arial, sans-serif;
+      letter-spacing: 1px;
+      transition: all 0.18s;
+    }
+    .next-btn:hover { background: var(--black); color: var(--yellow); }
+
+    .countdown { margin-top: 16px; font-size: 12px; color: rgba(0,0,0,0.38); }
+
+    /* ── iPad landscape ── */
+    @media (max-height: 600px) {
+      .header { height: 50px; }
+      .progress-bar { top: 50px; }
+      .slide { padding: 68px 8vw 24px; }
+      .question { font-size: clamp(18px, 3.2vh, 28px); margin-bottom: 16px; }
+      .form-input { font-size: clamp(16px, 2.5vh, 22px); padding: 5px 0 7px; }
+      .size-grid { gap: 12px 24px; }
+      .size-select { font-size: 16px; }
+      .cta-btn { margin-top: 14px; padding: 10px 22px; font-size: 14px; }
+      .hint, .swipe-hint { display: none; }
+      .success-tick { width: 48px; height: 48px; font-size: 22px; margin-bottom: 12px; }
+      .success-title { font-size: clamp(24px, 4vh, 38px); }
+    }
+
+    @media (max-width: 480px) {
+      .slide { padding: 88px 20px 48px; }
+      .size-grid { grid-template-columns: 1fr; gap: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <button class="back-btn hidden" id="backBtn" onclick="goBack()">
+    &#8592; <span>Back</span>
+  </button>
+  <img class="logo-img" src="logo.png" alt="Trash Gxng"
+       onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='block';">
+  <div class="logo-fallback" id="logoFallback">TRASH | G<span class="x">X</span>NG</div>
+</header>
+
+<div class="progress-bar" id="progressBar"></div>
+<div class="side-text">Welcome to the Gxng</div>
+
+<div class="slides" id="slidesContainer">
+
+  <!-- Slide 0 · Name -->
+  <div class="slide active" id="slide-0">
+    <div class="step-num">1 / 8</div>
+    <div class="question">What's your name? ✌️</div>
+    <div class="input-wrap">
+      <input class="form-input" id="inp-name" type="text" placeholder="Full name" autocomplete="off" spellcheck="false">
+    </div>
+    <button class="cta-btn" onclick="advance()">OK &nbsp;&#10003;</button>
+    <div class="hint">Press <strong>Enter &#8629;</strong> to continue</div>
+    <div class="swipe-hint">Swipe down to go back</div>
+    <div class="err" id="err-0"></div>
+  </div>
+
+  <!-- Slide 1 · Age -->
+  <div class="slide" id="slide-1">
+    <div class="step-num">2 / 8</div>
+    <div class="question">How old are you?</div>
+    <div class="input-wrap">
+      <input class="form-input" id="inp-age" type="number" min="13" max="99" placeholder="e.g. 22" autocomplete="off">
+    </div>
+    <button class="cta-btn" onclick="advance()">OK &nbsp;&#10003;</button>
+    <div class="hint">Press <strong>Enter &#8629;</strong> to continue</div>
+    <div class="swipe-hint">Swipe down to go back</div>
+    <div class="err" id="err-1"></div>
+  </div>
+
+  <!-- Slide 2 · IG Handle -->
+  <div class="slide" id="slide-2">
+    <div class="step-num">3 / 8</div>
+    <div class="question">What's your Instagram handle? 📸</div>
+    <div class="input-wrap">
+      <input class="form-input" id="inp-ig" type="text" placeholder="@yourhandle" autocomplete="off" spellcheck="false">
+    </div>
+    <button class="cta-btn" onclick="advance()">OK &nbsp;&#10003;</button>
+    <div class="hint">Press <strong>Enter &#8629;</strong> to continue</div>
+    <div class="swipe-hint">Swipe down to go back</div>
+    <div class="err" id="err-2"></div>
+  </div>
+
+  <!-- Slide 3 · TikTok Handle -->
+  <div class="slide" id="slide-3">
+    <div class="step-num">4 / 8</div>
+    <div class="question">And your TikTok handle? 🎵</div>
+    <div class="input-wrap">
+      <input class="form-input" id="inp-tt" type="text" placeholder="@yourhandle" autocomplete="off" spellcheck="false">
+    </div>
+    <button class="cta-btn" onclick="advance()">OK &nbsp;&#10003;</button>
+    <div class="hint">Press <strong>Enter &#8629;</strong> to continue</div>
+    <div class="swipe-hint">Swipe down to go back</div>
+    <div class="err" id="err-3"></div>
+  </div>
+
+  <!-- Slide 4 · Clothes Sizes -->
+  <div class="slide" id="slide-4">
+    <div class="step-num">5 / 8</div>
+    <div class="question">What are your clothing sizes? 👕</div>
+    <div class="sub-label">Select your size for each item</div>
+    <div class="size-grid">
+      <div class="size-item">
+        <label>Hoodie</label>
+        <select class="size-select" id="sz-hoodie">
+          <option value="">Select…</option>
+          <option>XS</option><option>S</option><option>M</option>
+          <option>L</option><option>XL</option><option>XXL</option><option>3XL</option>
+        </select>
+      </div>
+      <div class="size-item">
+        <label>Track Bottoms</label>
+        <select class="size-select" id="sz-track">
+          <option value="">Select…</option>
+          <option>XS</option><option>S</option><option>M</option>
+          <option>L</option><option>XL</option><option>XXL</option><option>3XL</option>
+        </select>
+      </div>
+      <div class="size-item">
+        <label>T-Shirt</label>
+        <select class="size-select" id="sz-tshirt">
+          <option value="">Select…</option>
+          <option>XS</option><option>S</option><option>M</option>
+          <option>L</option><option>XL</option><option>XXL</option><option>3XL</option>
+        </select>
+      </div>
+      <div class="size-item">
+        <label>Jacket / Vest</label>
+        <select class="size-select" id="sz-jacket">
+          <option value="">Select…</option>
+          <option>XS</option><option>S</option><option>M</option>
+          <option>L</option><option>XL</option><option>XXL</option><option>3XL</option>
+        </select>
+      </div>
+    </div>
+    <button class="cta-btn" onclick="advance()">OK &nbsp;&#10003;</button>
+    <div class="swipe-hint">Swipe down to go back</div>
+    <div class="err" id="err-4"></div>
+  </div>
+
+  <!-- Slide 5 · Email -->
+  <div class="slide" id="slide-5">
+    <div class="step-num">6 / 8</div>
+    <div class="question">What's your email address? 📧</div>
+    <div class="input-wrap">
+      <input class="form-input" id="inp-email" type="email" placeholder="you@example.com" autocomplete="off" spellcheck="false">
+    </div>
+    <button class="cta-btn" onclick="advance()">OK &nbsp;&#10003;</button>
+    <div class="hint">Press <strong>Enter &#8629;</strong> to continue</div>
+    <div class="swipe-hint">Swipe down to go back</div>
+    <div class="err" id="err-5"></div>
+  </div>
+
+  <!-- Slide 6 · Address -->
+  <div class="slide" id="slide-6">
+    <div class="step-num">7 / 8</div>
+    <div class="question">What's your delivery address? 📦</div>
+    <div class="sub-label">Include your full address and postcode</div>
+    <textarea class="form-textarea" id="inp-address" placeholder="House number, street, city, postcode" spellcheck="false"></textarea>
+    <button class="cta-btn" onclick="advance()">OK &nbsp;&#10003;</button>
+    <div class="swipe-hint">Swipe down to go back</div>
+    <div class="err" id="err-6"></div>
+  </div>
+
+  <!-- Slide 7 · Content Type -->
+  <div class="slide" id="slide-7">
+    <div class="step-num">8 / 8</div>
+    <div class="question">What type of content will you be creating? 🎬</div>
+    <div class="content-options" id="contentOptions">
+      <button class="content-opt" onclick="toggleContent(this)">Pictures</button>
+      <button class="content-opt" onclick="toggleContent(this)">Fit Check Video</button>
+      <button class="content-opt" onclick="toggleContent(this)">Unboxing</button>
+      <button class="content-opt" onclick="toggleContent(this)">Lifestyle</button>
+      <button class="content-opt" onclick="toggleContent(this)">Reel / Short</button>
+      <button class="content-opt" onclick="toggleContent(this)">Story / Post</button>
+    </div>
+    <button class="cta-btn" onclick="submitForm()" style="margin-top:28px">Submit &nbsp;&#8594;</button>
+    <div class="swipe-hint" style="margin-top:14px">Swipe down to go back</div>
+    <div class="err" id="err-7"></div>
+  </div>
+
+  <!-- Slide 8 · Success -->
+  <div class="slide" id="slide-8">
+    <div class="success-wrap">
+      <div class="success-tick">&#10003;</div>
+      <div class="success-title">You're all set!</div>
+      <div class="success-sub" id="success-sub"></div>
+      <button class="next-btn" onclick="restart()">Submit another &#8594;</button>
+      <div class="countdown" id="countdown"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// =====================================================================
+//  CONFIGURATION
+// =====================================================================
+const CONFIG = {
+  // Paste your NEW Google Apps Script URL here after deploying:
+  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbxPL0xLQ9NVsnZcT3EswrJ9T0WCjKEAIJFjMo__U2cRSEUw13UXQEzVpThvpKsiP0Ky/exec",
+
+  // Auto-reset after success screen (seconds, 0 = off):
+  autoResetSeconds: 10,
+};
+
+// =====================================================================
+//  CORE
+// =====================================================================
+let currentSlide  = 0;
+const TOTAL_STEPS = 8;
+let countdownTimer = null;
+let selectedContent = [];
+
+// ── iOS viewport fix ────────────────────────────────────────────────
+function fixViewport() {
+  const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  document.documentElement.style.setProperty('--vh', vh + 'px');
+  document.getElementById('slidesContainer').style.height = vh + 'px';
+  window.scrollTo(0, 0);
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', fixViewport);
+  window.visualViewport.addEventListener('scroll', () => window.scrollTo(0, 0));
+}
+window.addEventListener('resize', fixViewport);
+document.addEventListener('DOMContentLoaded', fixViewport);
+document.addEventListener('focusout', () => { setTimeout(fixViewport, 120); setTimeout(fixViewport, 400); });
+
+// ── Touch swipe ─────────────────────────────────────────────────────
+let touchStartY = 0, touchStartX = 0, touchStartTime = 0;
+
+document.addEventListener("touchstart", e => {
+  touchStartY    = e.touches[0].clientY;
+  touchStartX    = e.touches[0].clientX;
+  touchStartTime = Date.now();
+}, { passive: true });
+
+document.addEventListener("touchend", e => {
+  const dy      = e.changedTouches[0].clientY - touchStartY;
+  const dx      = Math.abs(e.changedTouches[0].clientX - touchStartX);
+  const elapsed = Date.now() - touchStartTime;
+  if (Math.abs(dy) < 55 || dx > 60 || elapsed > 600) return;
+  if (dy > 0) {
+    if (currentSlide > 0 && currentSlide < TOTAL_STEPS) goBack();
+  } else {
+    if (currentSlide < TOTAL_STEPS - 1) advance();
+    else if (currentSlide === TOTAL_STEPS - 1) submitForm();
+  }
+}, { passive: true });
+
+// ── Keyboard ────────────────────────────────────────────────────────
+document.addEventListener("DOMContentLoaded", () => {
+  updateBackBtn();
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    if (e.target.tagName === "TEXTAREA") return;
+    if (currentSlide < TOTAL_STEPS - 1) advance();
+    else if (currentSlide === TOTAL_STEPS - 1) submitForm();
+  });
+});
+
+// ── Content type toggle ─────────────────────────────────────────────
+function toggleContent(btn) {
+  btn.classList.toggle("selected");
+  const val = btn.textContent;
+  if (btn.classList.contains("selected")) {
+    if (!selectedContent.includes(val)) selectedContent.push(val);
+  } else {
+    selectedContent = selectedContent.filter(v => v !== val);
+  }
+}
+
+// ── Back button ─────────────────────────────────────────────────────
+function updateBackBtn() {
+  const btn = document.getElementById("backBtn");
+  if (currentSlide > 0 && currentSlide < TOTAL_STEPS) {
+    btn.classList.remove("hidden");
+  } else {
+    btn.classList.add("hidden");
+  }
+}
+
+function goBack() {
+  if (currentSlide <= 0) return;
+  moveTo(currentSlide - 1);
+  const errEl = document.getElementById("err-" + currentSlide);
+  if (errEl) errEl.textContent = "";
+}
+
+// ── Slide movement ───────────────────────────────────────────────────
+function moveTo(idx) {
+  document.querySelectorAll(".slide").forEach((el, i) => {
+    el.classList.remove("active", "past");
+    if (i < idx)       el.classList.add("past");
+    else if (i === idx) el.classList.add("active");
+  });
+  currentSlide = idx;
+  document.getElementById("progressBar").style.width = Math.round((idx / TOTAL_STEPS) * 100) + "%";
+  updateBackBtn();
+  const active = document.getElementById("slide-" + idx);
+  if (active) {
+    const f = active.querySelector("input, select, textarea");
+    if (f) setTimeout(() => f.focus(), 480);
+  }
+}
+
+// ── Shake ────────────────────────────────────────────────────────────
+function triggerShake(slideIdx) {
+  const el = document.getElementById("slide-" + slideIdx);
+  if (!el) return;
+  el.classList.remove("shake");
+  void el.offsetWidth;
+  el.classList.add("shake");
+  el.addEventListener("animationend", () => el.classList.remove("shake"), { once: true });
+}
+
+function fail(slideIdx, msg) {
+  document.getElementById("err-" + slideIdx).textContent = msg;
+  triggerShake(slideIdx);
+}
+
+// ── Advance (validation) ─────────────────────────────────────────────
+function advance() {
+  const s = currentSlide;
+
+  if (s === 0) {
+    const v = document.getElementById("inp-name").value.trim();
+    if (!v) { fail(0, "This question must be completed."); return; }
+    document.getElementById("err-0").textContent = "";
+  }
+
+  if (s === 1) {
+    const v = document.getElementById("inp-age").value.trim();
+    if (!v) { fail(1, "This question must be completed."); return; }
+    if (isNaN(v) || +v < 13 || +v > 99) { fail(1, "Please enter a valid age."); return; }
+    document.getElementById("err-1").textContent = "";
+  }
+
+  if (s === 2) {
+    const v = document.getElementById("inp-ig").value.trim();
+    if (!v) { fail(2, "This question must be completed."); return; }
+    document.getElementById("err-2").textContent = "";
+  }
+
+  if (s === 3) {
+    const v = document.getElementById("inp-tt").value.trim();
+    if (!v) { fail(3, "This question must be completed."); return; }
+    document.getElementById("err-3").textContent = "";
+  }
+
+  if (s === 4) {
+    const missing = ["sz-hoodie","sz-track","sz-tshirt","sz-jacket"]
+      .some(id => !document.getElementById(id).value);
+    if (missing) { fail(4, "Please select a size for all items."); return; }
+    document.getElementById("err-4").textContent = "";
+  }
+
+  if (s === 5) {
+    const v = document.getElementById("inp-email").value.trim();
+    if (!v || !v.includes("@")) { fail(5, "Please enter a valid email address."); return; }
+    document.getElementById("err-5").textContent = "";
+  }
+
+  if (s === 6) {
+    const v = document.getElementById("inp-address").value.trim();
+    if (!v) { fail(6, "This question must be completed."); return; }
+    document.getElementById("err-6").textContent = "";
+  }
+
+  moveTo(currentSlide + 1);
+}
+
+// ── Submit ───────────────────────────────────────────────────────────
+async function submitForm() {
+  if (selectedContent.length === 0) {
+    fail(7, "Please select at least one content type.");
+    return;
+  }
+  document.getElementById("err-7").textContent = "";
+
+  const name    = document.getElementById("inp-name").value.trim();
+  const age     = document.getElementById("inp-age").value.trim();
+  const ig      = document.getElementById("inp-ig").value.trim();
+  const tt      = document.getElementById("inp-tt").value.trim();
+  const hoodie  = document.getElementById("sz-hoodie").value;
+  const track   = document.getElementById("sz-track").value;
+  const tshirt  = document.getElementById("sz-tshirt").value;
+  const jacket  = document.getElementById("sz-jacket").value;
+  const email   = document.getElementById("inp-email").value.trim();
+  const address = document.getElementById("inp-address").value.trim();
+  const content = selectedContent.join(", ");
+  const now     = new Date();
+  const date    = now.toLocaleDateString("en-GB");
+  const time    = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+  document.getElementById("success-sub").innerHTML =
+    "<strong>" + name + "</strong> — details received &#10003;<br>" +
+    "<span style='font-size:0.85em;opacity:0.7'>" + date + " at " + time + "</span>";
+
+  moveTo(8);
+  document.getElementById("progressBar").style.width = "100%";
+  startCountdown();
+
+  if (CONFIG.SCRIPT_URL && !CONFIG.SCRIPT_URL.startsWith("YOUR_")) {
+    try {
+      await fetch(CONFIG.SCRIPT_URL, {
+        method:  "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({ name, age, ig, tt, hoodie, track, tshirt, jacket, email, address, content, date, time }),
+      });
+    } catch (err) {
+      console.error("[Gifting] Sheet sync failed:", err.message);
+    }
+  }
+}
+
+// ── Countdown + reset ────────────────────────────────────────────────
+function startCountdown() {
+  const secs = CONFIG.autoResetSeconds;
+  const el   = document.getElementById("countdown");
+  if (!secs) { el.textContent = ""; return; }
+  let rem = secs;
+  el.textContent = "Resetting in " + rem + "s\u2026";
+  clearInterval(countdownTimer);
+  countdownTimer = setInterval(() => {
+    rem--;
+    if (rem <= 0) { clearInterval(countdownTimer); restart(); }
+    else el.textContent = "Resetting in " + rem + "s\u2026";
+  }, 1000);
+}
+
+function restart() {
+  clearInterval(countdownTimer);
+  ["inp-name","inp-age","inp-ig","inp-tt","inp-email","inp-address"]
+    .forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+  ["sz-hoodie","sz-track","sz-tshirt","sz-jacket"]
+    .forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+  document.querySelectorAll(".content-opt").forEach(b => b.classList.remove("selected"));
+  selectedContent = [];
+  document.getElementById("countdown").textContent = "";
+  moveTo(0);
+}
+</script>
+</body>
+</html>
